@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,17 +24,10 @@ fun MapScreen() {
     val controller = remember { MapController(context) }
     var query by remember { mutableStateOf("") }
 
-    val distance = controller.distance
-    val info = if (distance == null) {
-        "Поставьте 2 маркера"
-    } else {
-        "Расстояние: ${distance.toInt()} м"
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .systemBarsPadding()
             .padding(8.dp)
     ) {
         Row {
@@ -51,7 +44,14 @@ fun MapScreen() {
             ) {
                 Text("Найти")
             }
+            Button(
+                onClick = { controller.clear() }
+            ) {
+                Text("Очистить")
+            }
         }
+
+        Text("Поставьте 3 маркера")
 
         AndroidView(
             factory = { controller.mapView },
@@ -59,15 +59,6 @@ fun MapScreen() {
                 .weight(1f)
                 .padding(vertical = 8.dp)
         )
-
-        Row {
-            Text(
-                text = info,
-                modifier = Modifier.weight(1f)
-            )
-            Button(onClick = { controller.clear() }) {
-                Text("Очистить")
-            }
-        }
     }
 }
+

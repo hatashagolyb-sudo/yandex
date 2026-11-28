@@ -12,6 +12,7 @@ import com.yandex.mapkit.map.InputListener
 import com.yandex.mapkit.map.Map
 import com.yandex.mapkit.map.PolylineMapObject
 import com.yandex.mapkit.mapview.MapView
+import com.yandex.mapkit.map.PlacemarkMapObject
 
 /** Работа с картой: поиск, маркеры, линия и расстояние. */
 class MapController(context: Context) {
@@ -21,6 +22,7 @@ class MapController(context: Context) {
     private val searchService = SearchService()
     private val points = mutableListOf<Point>()
     private var line: PolylineMapObject? = null
+    private var label: PlacemarkMapObject? = null
 
     // Расстояние между двумя последними маркерами, в метрах
     var distance by mutableStateOf<Float?>(null)
@@ -52,6 +54,7 @@ class MapController(context: Context) {
         points.clear()
         line = null
         distance = null
+        label = null
     }
 
     private fun addMarker(point: Point) {
@@ -63,14 +66,20 @@ class MapController(context: Context) {
     private fun updateLine() {
         line?.let { map.mapObjects.remove(it) }
         line = null
+        label?.let { map.mapObjects.remove(it) }
+        label = null
         distance = null
         if (points.size < 3) return
 
         val a = points[points.size - 3]
         val b = points[points.size - 2]
         val c = points.last()
+        val total = (length(a, b) + length(b, c) + length(c, a)).toFloat()
         line = map.mapObjects.addPolyline(Polyline(listOf(a, b,c,a)))
-        distance = (length(a, b) + length(b, c) + length(c, a)).toFloat()
+        distance = total
+        label = map.mapObjects.addPlacemark(
+            Point((b.latitude + c.latitude) / 2, (b.longitude + c.longitude) / 2)
+        ).apply { setText("${total.toInt()} м") }
     }
     private fun length(p: Point, q: Point): Double {
         val dx = q.longitude - p.longitude
