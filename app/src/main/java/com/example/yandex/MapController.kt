@@ -1,0 +1,77 @@
+package com.example.yandex
+
+import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.yandex.mapkit.geometry.Point
+import com.yandex.mapkit.geometry.Polyline
+import com.yandex.mapkit.map.CameraPosition
+import com.yandex.mapkit.map.InputListener
+import com.yandex.mapkit.map.Map
+import com.yandex.mapkit.map.PolylineMapObject
+import com.yandex.mapkit.mapview.MapView
+
+/** Работа с картой: поиск, маркеры, линия и расстояние. */
+class MapController(context: Context) {
+
+    val mapView = MapView(context)
+    private val map = mapView.mapWindow.map
+    private val searchService = SearchService()
+    private val points = mutableListOf<Point>()
+    private var line: PolylineMapObject? = null
+
+    // Расстояние между двумя последними маркерами, в метрах
+    var distance by mutableStateOf<Float?>(null)
+        private set
+
+    // Слушатель хранится в поле: MapKit держит на него только слабую ссылку
+    private val tapListener = object : InputListener {
+        override fun onMapTap(map: Map, point: Point) {
+            addMarker(point)
+        }
+
+        override fun onMapLongTap(map: Map, point: Point) {}
+    }
+
+    init {
+        map.addInputListener(tapListener)
+        (context as ComponentActivity).lifecycle.addObserver(MapLifecycle(mapView))
+    }
+
+    fun search(query: String) {
+        searchService.find(query, map) { point ->
+            addMarker(point)
+            map.move(CameraPosition(point, 15f, 0f, 0f))
+        }
+    }
+
+    fun clear() {
+        map.mapObjects.clear()
+        points.clear()
+        line = null
+        distance = null
+    }
+
+    private fun addMarker(point: Point) {
+        map.mapObjects.addPlacemark(point)
+        points.add(point)
+        updateLine()
+    }
+
+    private fun updateLine() {
+        line?.let { map.mapObjects.remove(it) }
+        line = null
+        distance = null
+        if (points.size < 2) return
+
+        val a = points[points.size - 2]
+        val b = points.last()
+        line = map.mapObjects.addPolyline(Polyline(listOf(a, b)))
+
+        val dx = b.longitude - a.longitude
+        val dy = b.latitude - a.latitude
+        distance = (Math.sqrt(dx * dx + dy * dy) * 111320).toFloat()
+    }
+}
