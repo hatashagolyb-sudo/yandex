@@ -64,14 +64,17 @@ class MapController(context: Context) {
         line?.let { map.mapObjects.remove(it) }
         line = null
         distance = null
-        if (points.size < 2) return
+        if (points.size < 3) return
 
-        val a = points[points.size - 2]
-        val b = points.last()
-        line = map.mapObjects.addPolyline(Polyline(listOf(a, b)))
-
-        val dx = b.longitude - a.longitude
-        val dy = b.latitude - a.latitude
-        distance = (Math.sqrt(dx * dx + dy * dy) * 111320).toFloat()
+        val a = points[points.size - 3]
+        val b = points[points.size - 2]
+        val c = points.last()
+        line = map.mapObjects.addPolyline(Polyline(listOf(a, b,c,a)))
+        distance = (length(a, b) + length(b, c) + length(c, a)).toFloat()
+    }
+    private fun length(p: Point, q: Point): Double {
+        val dx = q.longitude - p.longitude
+        val dy = q.latitude - p.latitude
+        return Math.sqrt(dx * dx + dy * dy) * 111320
     }
 }
